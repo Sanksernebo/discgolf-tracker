@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="logo-title">
+  <title id="logo-title">Disc golf tracker logo: a disc golf basket inside a map pin</title>
+  <defs>
+    <!-- Rounded-square tile -->
+    <clipPath id="tile">
+      <rect x="20" y="20" width="472" height="472" rx="76"/>
+    </clipPath>
+
+    <!-- Map pin outline: flat-ish rounded top, widest at the shoulders, sharp tip -->
+    <path id="pin" d="M168 108 Q256 88 344 108 Q384 117 390 160 L395 214 Q397 240 383 262 L272 430 Q256 452 240 430 L129 262 Q115 240 117 214 L122 160 Q128 117 168 108 Z"/>
+    <clipPath id="pin-clip">
+      <use href="#pin"/>
+    </clipPath>
+
+    <!-- One hanging chain strand: alternating face-on and edge-on links -->
+    <g id="strand" fill="none" stroke="#1b1b1b" stroke-width="5" stroke-linecap="round">
+      <ellipse cx="0" cy="8" rx="6.5" ry="9"/>
+      <line x1="0" y1="18" x2="0" y2="30"/>
+      <ellipse cx="0" cy="40" rx="6.5" ry="9"/>
+      <line x1="0" y1="50" x2="0" y2="62"/>
+      <ellipse cx="0" cy="72" rx="6.5" ry="9"/>
+      <line x1="0" y1="82" x2="0" y2="94"/>
+      <ellipse cx="0" cy="104" rx="6.5" ry="9"/>
+    </g>
+  </defs>
+
+  <!-- Tile: sky + hill -->
+  <g clip-path="url(#tile)">
+    <rect x="0" y="0" width="512" height="512" fill="#cfe7f6"/>
+    <path d="M0 418 Q256 318 512 418 L512 512 L0 512 Z" fill="#2f9e5c"/>
+    <path d="M0 418 Q256 318 512 418" fill="none" stroke="#1b1b1b" stroke-width="16"/>
+  </g>
+
+  <!-- Pin -->
+  <use href="#pin" fill="#d8453f"/>
+  <g clip-path="url(#pin-clip)">
+    <!-- Lighter basket area between chain support and basket rim -->
+    <path d="M100 146 L412 146 L412 266 Q256 288 100 266 Z" fill="#f2aaa5"/>
+
+    <!-- Chains -->
+    <use href="#strand" x="148" y="150"/>
+    <use href="#strand" x="176" y="150"/>
+    <use href="#strand" x="204" y="150"/>
+    <use href="#strand" x="232" y="150"/>
+    <use href="#strand" x="280" y="150"/>
+    <use href="#strand" x="308" y="150"/>
+    <use href="#strand" x="336" y="150"/>
+    <use href="#strand" x="364" y="150"/>
+
+    <!-- Chain support band -->
+    <line x1="100" y1="146" x2="412" y2="146" stroke="#1b1b1b" stroke-width="7"/>
+    <!-- Basket rim -->
+    <path d="M100 266 Q256 288 412 266" fill="none" stroke="#1b1b1b" stroke-width="9"/>
+  </g>
+  <use href="#pin" fill="none" stroke="#1b1b1b" stroke-width="18" stroke-linejoin="round"/>
+
+  <!-- Pin hole -->
+  <!-- Pin hole: a see-through cut-out showing the sky, with a thin outline
+       matching the basket rim so it sits in the drawing rather than on it -->
+  <circle cx="256" cy="232" r="30" fill="#cfe7f6" stroke="#1b1b1b" stroke-width="8"/>
+
+  <!-- Tile border -->
+  <rect x="20" y="20" width="472" height="472" rx="76" fill="none" stroke="#1b1b1b" stroke-width="20"/>
+</svg>
