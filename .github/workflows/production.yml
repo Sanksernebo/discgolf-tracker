@@ -1,0 +1,99 @@
+# Production pipeline — runs when code lands on `main`.
+#
+#   1. CI      — reuses ci.yml (typecheck, lint, tests, build).
+#   2. Approve — the deploy job targets the `production` GitHub Environment.
+#                With "Required reviewers" set on that environment
+#                (Settings → Environments → production), the run pauses here
+#                until a reviewer clicks "Approve and deploy".
+#   3. Deploy  — SSH into the server, pull main, install, migrate, build,
+#                restart.
+#
+# Secrets (set on the `production` environment):
+#   DEPLOY_HOST      SSH host, e.g. virt12345.zonevs.eu
+#   DEPLOY_USER      SSH user
+#   DEPLOY_SSH_KEY   private key whose public half is in ~/.ssh/authorized_keys
+#   DEPLOY_PATH      absolute path of the app checkout on the server
+# Variables (optional, on the `production` environment):
+#   DEPLOY_PORT          SSH port (default 22)
+#   DEPLOY_RESTART_CMD   restart command (default: pm2 restart discgolf-tracker discgolf-worker)
+#   PRODUCTION_URL       shown as the deployment link in GitHub
+#
+# If DEPLOY_HOST is not set the approval gate still runs, but the deploy step
+# is skipped with a warning — handy while the server side is being set up.
+name: Production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never run two production deploys at once; queue instead of cancelling.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy to production
+    needs: ci
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+    steps:
+      - name: Check deploy configuration
+        id: config
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ]; then
+            echo "::warning::DEPLOY_HOST secret is not set on the production environment — skipping deploy."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up SSH
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+      - name: Deploy over SSH
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          DEPLOY_RESTART_CMD: ${{ vars.DEPLOY_RESTART_CMD || 'pm2 restart discgolf-tracker discgolf-worker' }}
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
+            "DEPLOY_PATH='$DEPLOY_PATH' DEPLOY_SHA='$DEPLOY_SHA' DEPLOY_RESTART_CMD='$DEPLOY_RESTART_CMD' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          echo "Deploying $DEPLOY_SHA to $DEPLOY_PATH"
+          git fetch --prune origin main
+          git checkout --force main
+          git reset --hard "$DEPLOY_SHA"
+          npm ci
+          npx prisma migrate deploy
+          npm run build
+          eval "$DEPLOY_RESTART_CMD"
+          echo "Deployed $(git rev-parse --short HEAD)"
+          REMOTE

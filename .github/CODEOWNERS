@@ -1,0 +1,5 @@
+# Every change needs a review from a code owner when "Require review from
+# Code Owners" is on in the branch protection rules for main/development.
+# GitHub never counts an author's own approval, so with two owners each
+# pull request is reviewed by the other person.
+* @Sanksernebo @KarlKo1
