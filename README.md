@@ -551,6 +551,41 @@ This is a small personal project; PRs are welcome but the scope is
 deliberately kept tight — see [Project scope](#project-scope) above before
 proposing new features.
 
+### Branching and CI/CD
+
+```
+feat/* · fix/*  ──PR──▶  development  ──PR──▶  main  ──approval──▶  production
+                         (CI on push)         (CI)    (production env)
+hotfix/*  ───────────────────────────PR──▶  main   (then merge main back into development)
+```
+
+- **`development`** is the integration branch. Start every branch from it
+  and open pull requests back into it.
+- **`main`** is production code only. It is updated by a release PR from
+  `development` (or a `hotfix/*` branch); the *Branch policy* check rejects
+  PRs from anything else.
+- **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs
+  typecheck, lint, the Vitest suite against MySQL 8.4 and a production build
+  on every push to `development` and every PR into `development` or `main`.
+  Lint is non-blocking until the existing lint errors are fixed.
+- **Production** ([`.github/workflows/production.yml`](.github/workflows/production.yml))
+  runs on every push to `main`: CI again, then a deploy job on the
+  `production` GitHub Environment that waits for a required reviewer to
+  approve before it SSHes into the server, pulls `main`, runs `npm ci`,
+  `prisma migrate deploy`, `npm run build` and restarts PM2. The secrets and
+  variables it needs are listed at the top of that file.
+
+One-time GitHub setup (repository **Settings**):
+
+1. **Branches → default branch:** `development` (so new PRs target it).
+2. **Rules / Branch protection** for `main` and `development`: require a pull
+   request with 1 approval (and code-owner review), require status checks
+   *Typecheck*, *Tests (MySQL)*, *Production build* — plus *PR source branch*
+   on `main` — and block force pushes and deletions.
+3. **Environments → New environment `production`:** add yourself under
+   *Required reviewers*, restrict deployment branches to `main`, and add the
+   `DEPLOY_*` secrets.
+
 House rules:
 
 - Keep the app bilingual: every new user-visible string goes into both
