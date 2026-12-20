@@ -574,13 +574,6 @@ hotfix/*  ───────────────────────�
   approve before it SSHes into the server, pulls `main`, runs `npm ci`,
   `prisma migrate deploy`, `npm run build` and restarts PM2. The secrets and
   variables it needs are listed at the top of that file.
-- **Back-merge** ([`.github/workflows/back-merge.yml`](.github/workflows/back-merge.yml))
-  runs on every push to `main`. If `main` has changes `development` lacks
-  (a hotfix), it opens a PR from `backmerge/main` into `development`; after a
-  normal release it does nothing. Resolve any conflicts on `backmerge/main`.
-  It needs a `BACKMERGE_TOKEN` repository secret (fine-grained token for
-  this repo with *Contents* and *Pull requests* read/write) so CI runs on
-  that PR.
 - **Merged branches are deleted automatically** ("Automatically delete head
   branches" is on). `main` and `development` are protected from deletion by
   the ruleset.
